@@ -390,8 +390,10 @@
   </div>
 
   <script>
-    const EPOCH_MS = Date.UTC(2010, 4, 10, 0, 0, 0); // 10 May 2010
+    const MS_PER_HOUR = 3600000;
     const MS_PER_DAY = 86400000;
+    // 00:00 بتوقيت الجزائر (UTC+1) يوم 10 ماي 2010
+    const EPOCH_MS = Date.UTC(2010, 4, 10, 0, 0, 0) - MS_PER_HOUR;
     const YEARS_PER_DAY = 1000;
     const HIJRI_OFFSET_DAYS = -1; // ضبط التقويم الهجري ليوافق 26 جمادى الآخرة 1448 هـ
 
@@ -461,6 +463,13 @@
       }
     }
 
+    function updateLiveCounter() {
+      const now = new Date();
+      const pastYears = calcPastYears(now);
+      document.getElementById("live-past-number").textContent = formatLiveYearsNumber(pastYears);
+      requestAnimationFrame(updateLiveCounter);
+    }
+
     function updateClock() {
       const now = new Date();
       document.getElementById("live-time").textContent = new Intl.DateTimeFormat("en-GB", {
@@ -482,7 +491,6 @@
       document.getElementById("hijri-date").textContent = formatHijriWestern(now);
 
       const pastYears = calcPastYears(now);
-      document.getElementById("live-past-number").textContent = formatLiveYearsNumber(pastYears);
       document.getElementById("past-years").textContent = formatMillionsYears(pastYears);
 
       syncDailyConverterDate(false);
@@ -496,22 +504,22 @@
       }
 
       const [y, m, d] = inputEl.value.split("-").map(Number);
-      const selectedUtc = new Date(Date.UTC(y, m - 1, d, 0, 0, 0));
+      const selectedAlgiersStart = new Date(Date.UTC(y, m - 1, d, 0, 0, 0) - MS_PER_HOUR);
 
-      if (selectedUtc.getTime() < EPOCH_MS) {
+      if (selectedAlgiersStart.getTime() < EPOCH_MS) {
         outEl.classList.add("error");
         outEl.textContent = "لا يمكن تحويل تاريخ قبل 10 ماي 2010";
         return;
       }
 
-      const pastFormatted = formatMillionsYears(calcPastYears(selectedUtc));
+      const pastFormatted = formatMillionsYears(calcPastYears(selectedAlgiersStart));
       const gregorianStr = new Intl.DateTimeFormat("ar-DZ-u-nu-latn", {
-        timeZone: "UTC",
+        timeZone: "Africa/Algiers",
         weekday: "long",
         year: "numeric",
         month: "long",
         day: "numeric"
-      }).format(selectedUtc);
+      }).format(selectedAlgiersStart);
 
       outEl.classList.remove("error");
       outEl.textContent = `${pastFormatted} هو ما يقابل يوم ${gregorianStr}`;
@@ -566,7 +574,7 @@
       const resultDate = new Date(EPOCH_MS + days * MS_PER_DAY);
 
       const gregorianStr = new Intl.DateTimeFormat("ar-DZ-u-nu-latn", {
-        timeZone: "UTC",
+        timeZone: "Africa/Algiers",
         weekday: "long",
         year: "numeric",
         month: "long",
@@ -592,6 +600,7 @@
     updateReverseConverter();
     updateClock();
     setInterval(updateClock, 1000);
+    requestAnimationFrame(updateLiveCounter);
   </script>
 </body>
 </html>
